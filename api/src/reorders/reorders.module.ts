@@ -1,0 +1,1 @@
+import { Module } from '@nestjs/common'; import { ReordersController } from './reorders.controller'; import { ReordersService } from './reorders.service'; @Module({controllers:[ReordersController],providers:[ReordersService]}) export class ReordersModule {}

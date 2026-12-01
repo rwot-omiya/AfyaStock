@@ -1,0 +1,1 @@
+import { IsNotEmpty, IsString } from 'class-validator'; export class CreateMedicineDto { @IsString() @IsNotEmpty() genericName!:string; @IsString() @IsNotEmpty() strength!:string; @IsString() @IsNotEmpty() form!:string; @IsString() @IsNotEmpty() packSize!:string; }

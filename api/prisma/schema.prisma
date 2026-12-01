@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  PHARMACY_STAFF
+  DISTRIBUTOR
+  ADMIN
+}
+
+enum FacilityStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+}
+
+enum ReorderStatus {
+  DRAFT
+  SUBMITTED
+  ACCEPTED
+  FULFILLED
+  CANCELLED
+}
+
+enum StockMovementType {
+  RECEIPT
+  SALE
+  WASTAGE
+  ADJUSTMENT
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(PATIENT)
+  facilityId Int?
+  facility Facility? @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  stockMovements StockMovement[]
+  reorders ReorderRequest[]
+  auditEvents AuditLog[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Facility {
+  id Int @id @default(autoincrement())
+  name String
+  district String
+  address String?
+  phone String?
+  status FacilityStatus @default(PENDING)
+  users User[]
+  batches MedicineBatch[]
+  reorders ReorderRequest[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([district, status])
+}
+model Supplier {
+  id Int @id @default(autoincrement())
+  name String
+  phone String?
+  email String?
+  reorders ReorderRequest[]
+  createdAt DateTime @default(now())
+}
+model Medicine {
+  id Int @id @default(autoincrement())
+  genericName String
+  strength String
+  form String
+  packSize String
+  batches MedicineBatch[]
+  reorders ReorderRequest[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([genericName])
+}
+model MedicineBatch {
+  id Int @id @default(autoincrement())
+  medicineId Int
+  facilityId Int
+  batchNumber String
+  quantity Int @default(0)
+  reorderLevel Int @default(10)
+  expiryDate DateTime
+  lastUpdatedAt DateTime @updatedAt
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+  @@unique([medicineId, facilityId, batchNumber])
+  @@index([facilityId, expiryDate])
+}
+model StockMovement {
+  id Int @id @default(autoincrement())
+  batchId Int
+  userId Int
+  type StockMovementType
+  quantity Int
+  note String?
+  createdAt DateTime @default(now())
+  batch MedicineBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([batchId, createdAt])
+}
+model ReorderRequest {
+  id Int @id @default(autoincrement())
+  facilityId Int
+  supplierId Int?
+  medicineId Int
+  quantity Int
+  status ReorderStatus @default(DRAFT)
+  note String?
+  requestedBy Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  requester User @relation(fields: [requestedBy], references: [id], onDelete: Restrict)
+  @@index([facilityId, status])
+}
+model AuditLog {
+  id Int @id @default(autoincrement())
+  userId Int
+  action String
+  entity String
+  entityId Int?
+  metadata Json?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([entity, entityId, createdAt])
+}
