@@ -20,11 +20,14 @@ Create `api/.env` from `api/.env.example`, set a PostgreSQL `DATABASE_URL` and `
 
 ```bash
 npm install
-npx prisma generate --schema api/prisma/schema.prisma
-npx prisma migrate dev --schema api/prisma/schema.prisma
+npm run prisma:contract --workspace api
+npm run prisma:plan --workspace api
+npm run prisma:migrate --workspace api
 npm run prisma:seed --workspace api
 npm run start:dev --workspace api
 ```
+
+AfyaStock uses Prisma ORM `8.0.0-rc.36` with the PostgreSQL runtime `@prisma/orm-postgres@8.0.0-rc.25`. Prisma 8 emits a checked-in contract instead of generating the legacy Prisma Client. A real PostgreSQL `DATABASE_URL` is required for `prisma:db-sign` and `prisma:migrate`; contract emission and application builds can run without a database.
 
 In another terminal, set `client/.env` to `VITE_API_URL=http://localhost:3000` and run `npm run dev --workspace client`.
 
@@ -32,7 +35,7 @@ Seed users are `staff@afyastock.example`, `admin@afyastock.example`, and `distri
 
 ## Tests and production
 
-Run `npm run test --workspace api`, `npm run build --workspace api`, and `npm run build --workspace client`. Production deployment instructions are in [DEPLOYMENT.md](DEPLOYMENT.md), the project plan is in [plan.md](plan.md), and team contribution records belong in [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+Run `npm run test --workspace api`, `npm run build --workspace api`, and `npm run build --workspace client`. Database-backed e2e tests require `RUN_E2E=1` and a real PostgreSQL `DATABASE_URL`. Production deployment instructions are in [DEPLOYMENT.md](DEPLOYMENT.md), the project plan is in [plan.md](plan.md), and team contribution records belong in [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
 
 ## SDGs and responsible scope
 

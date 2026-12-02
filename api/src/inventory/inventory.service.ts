@@ -1,3 +1,65 @@
 import { expiryRisk } from './expiry-risk';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'; import { PrismaService } from '../prisma/prisma.service'; import { StockMovementDto } from './dto/stock-movement.dto';
-@Injectable() export class InventoryService { constructor(private prisma:PrismaService){} async move(userId:number,dto:StockMovementDto){const facility=await this.prisma.facility.findUnique({where:{id:dto.facilityId}});if(!facility)throw new NotFoundException('Facility not found');let batch=await this.prisma.medicineBatch.findUnique({where:{medicineId_facilityId_batchNumber:{medicineId:dto.medicineId,facilityId:dto.facilityId,batchNumber:dto.batchNumber}}});const delta=dto.type==='RECEIPT'?dto.quantity:dto.type==='SALE'?-Math.abs(dto.quantity):dto.type==='WASTAGE'?-Math.abs(dto.quantity):dto.quantity;const next=(batch?.quantity??0)+delta;if(next<0)throw new ConflictException('Stock cannot become negative');return this.prisma.$transaction(async tx=>{batch= batch?await tx.medicineBatch.update({where:{id:batch.id},data:{quantity:next,expiryDate:new Date(dto.expiryDate),reorderLevel:dto.reorderLevel}}):await tx.medicineBatch.create({data:{medicineId:dto.medicineId,facilityId:dto.facilityId,batchNumber:dto.batchNumber,quantity:next,expiryDate:new Date(dto.expiryDate),reorderLevel:dto.reorderLevel}});await tx.stockMovement.create({data:{batchId:batch.id,userId,type:dto.type,quantity:dto.quantity,note:dto.note}});return batch;});} async dashboard(facilityId?:number){const batches=await this.prisma.medicineBatch.findMany({where:facilityId?{facilityId}:undefined,include:{medicine:true,facility:true},orderBy:{expiryDate:'asc'}});const today=new Date();return {batches,alerts:batches.filter(b=>b.quantity<=b.reorderLevel||expiryRisk(b.expiryDate,today)!=='SAFE').map(b=>({type:b.quantity<=b.reorderLevel?'LOW_STOCK':expiryRisk(b.expiryDate,today),batch:b}))};} }
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { StockMovementDto } from './dto/stock-movement.dto';
+
+@Injectable()
+export class InventoryService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async move(userId: number, dto: StockMovementDto) {
+    const facility = await this.prisma.db.orm.public.Facility.whereUnique({ id: dto.facilityId }).first();
+    if (!facility) throw new NotFoundException('Facility not found');
+
+    let batch = await this.prisma.db.orm.public.MedicineBatch
+      .where({ medicineId: dto.medicineId, facilityId: dto.facilityId, batchNumber: dto.batchNumber })
+      .first();
+    const delta = dto.type === 'RECEIPT' ? dto.quantity : dto.type === 'SALE' || dto.type === 'WASTAGE' ? -Math.abs(dto.quantity) : dto.quantity;
+    const next = (batch?.quantity ?? 0) + delta;
+    if (next < 0) throw new ConflictException('Stock cannot become negative');
+
+    return this.prisma.db.transaction(async (tx) => {
+      const updatedBatch = batch
+        ? await tx.orm.public.MedicineBatch.whereUnique({ id: batch.id }).update({
+            quantity: next,
+            expiryDate: new Date(dto.expiryDate),
+            reorderLevel: dto.reorderLevel,
+          })
+        : await tx.orm.public.MedicineBatch.create({
+            medicineId: dto.medicineId,
+            facilityId: dto.facilityId,
+            batchNumber: dto.batchNumber,
+            quantity: next,
+            expiryDate: new Date(dto.expiryDate),
+            reorderLevel: dto.reorderLevel,
+          });
+      if (!updatedBatch) throw new ConflictException('Unable to update stock batch');
+      await tx.orm.public.StockMovement.create({
+        batchId: updatedBatch.id,
+        userId,
+        type: dto.type,
+        quantity: dto.quantity,
+        note: dto.note,
+      });
+      return updatedBatch;
+    });
+  }
+
+  async dashboard(facilityId?: number) {
+    const query = facilityId
+      ? this.prisma.db.orm.public.MedicineBatch.where({ facilityId })
+      : this.prisma.db.orm.public.MedicineBatch;
+    const batches = await query
+      .include('medicine')
+      .include('facility')
+      .orderBy((batch) => batch.expiryDate.asc())
+      .all();
+    const today = new Date();
+    return {
+      batches,
+      alerts: batches
+        .filter((batch) => batch.quantity <= batch.reorderLevel || expiryRisk(batch.expiryDate, today) !== 'SAFE')
+        .map((batch) => ({ type: batch.quantity <= batch.reorderLevel ? 'LOW_STOCK' : expiryRisk(batch.expiryDate, today), batch })),
+    };
+  }
+}

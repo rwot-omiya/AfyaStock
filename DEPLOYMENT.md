@@ -4,26 +4,43 @@
 
 1. Copy `api/.env.example` to `api/.env` and set a PostgreSQL `DATABASE_URL` and strong `JWT_SECRET`.
 2. Run `npm install` from the repository root.
-3. Run `npx prisma generate --schema api/prisma/schema.prisma`.
-4. Run `npx prisma migrate dev --schema api/prisma/schema.prisma` and `npm run prisma:seed --workspace api`.
-5. Start the API with `npm run start:dev --workspace api`.
-6. Start the client with `npm run dev --workspace client` and set `VITE_API_URL=http://localhost:3000`.
+3. Emit the Prisma 8 contract with `npm run prisma:contract --workspace api`.
+4. For an existing database, sign it once with `npm run prisma:db-sign --workspace api`. For a new database, skip signing.
+5. Plan the baseline or schema change with `npm run prisma:plan --workspace api`.
+6. Run `npm run prisma:migrate --workspace api` to apply the Prisma 8 migration plan.
+7. Seed demo data with `npm run prisma:seed --workspace api`.
+8. Start the API with `npm run start:dev --workspace api`.
+9. Start the client with `npm run dev --workspace client` and set `VITE_API_URL=http://localhost:3000`.
+
+Prisma 8 does not use `prisma generate`, `prisma migrate dev`, or `prisma db seed`. The checked-in `api/src/prisma/contract.json` and `api/src/prisma/contract.d.ts` are emitted with `prisma contract emit`. The database migration workflow is `contract emit`, `migration plan`, then `db migrate`; the `prisma:migrate` script runs the final apply step.
 
 ## Production API (Render or another container host)
 
 Build command:
 
 ```bash
-npm install && npx prisma generate --schema api/prisma/schema.prisma && npm run build --workspace api
+npm install && npm run prisma:contract --workspace api && npm run build --workspace api
 ```
 
-Start command:
+Before the first deployment to an existing database, run the one-time signing step from a controlled environment:
 
 ```bash
-npx prisma migrate deploy --schema api/prisma/schema.prisma && npm run start --workspace api
+npm run prisma:db-sign --workspace api
 ```
 
-Required runtime variables are `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `PORT`. Use `migrate deploy` in production, never `migrate dev`.
+After committing the generated migration plan, apply it during release/startup:
+
+```bash
+npm run prisma:migrate --workspace api && npm run start --workspace api
+```
+
+Run seeding separately and only when demo data is intentionally required:
+
+```bash
+npm run prisma:seed --workspace api
+```
+
+Required runtime variables are `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `PORT`. Never commit real credentials. The current sandbox has no hosted PostgreSQL connection, so database signing, migration application, and database-backed e2e execution remain deployment-time steps.
 
 ## Production client (Vercel)
 
@@ -35,4 +52,4 @@ Set `VITE_API_URL` to the public API URL. Configure the host to rewrite applicat
 
 ## Release checks
 
-Run `npm run build --workspace api`, `npm run test --workspace api`, and `npm run build --workspace client`. Verify CORS allows the deployed client origin, Prisma Client is generated during the build, and the production database has the committed migrations.
+Run `npm run prisma:contract --workspace api`, `npm run build --workspace api`, `npm run test --workspace api`, and `npm run build --workspace client`. For a database-backed release, also run `RUN_E2E=1 npm run test --workspace api` with a disposable PostgreSQL database. Verify CORS allows the deployed client origin and that the target database has been signed or initialized through the Prisma 8 migration workflow.
