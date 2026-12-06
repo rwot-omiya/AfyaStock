@@ -1,15 +1,18 @@
 import { expiryRisk } from './expiry-risk';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StockMovementDto } from './dto/stock-movement.dto';
+import { Role } from '../prisma/enums';
 
 @Injectable()
 export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async move(userId: number, dto: StockMovementDto) {
+  async move(user: { id: number; role: Role; facilityId?: number | null }, dto: StockMovementDto) {
+    if (user.role !== Role.ADMIN && user.facilityId !== dto.facilityId) throw new ForbiddenException('You can only manage your assigned facility');
     const facility = await this.prisma.db.orm.public.Facility.whereUnique({ id: dto.facilityId }).first();
     if (!facility) throw new NotFoundException('Facility not found');
+    if (!(await this.prisma.db.orm.public.Medicine.whereUnique({ id: dto.medicineId }).first())) throw new NotFoundException('Medicine not found');
 
     let batch = await this.prisma.db.orm.public.MedicineBatch
       .where({ medicineId: dto.medicineId, facilityId: dto.facilityId, batchNumber: dto.batchNumber })
@@ -36,16 +39,19 @@ export class InventoryService {
       if (!updatedBatch) throw new ConflictException('Unable to update stock batch');
       await tx.orm.public.StockMovement.create({
         batchId: updatedBatch.id,
-        userId,
+        userId: user.id,
         type: dto.type,
         quantity: dto.quantity,
         note: dto.note,
       });
+      await tx.orm.public.AuditLog.create({ userId: user.id, action: 'CREATE', entity: 'StockMovement', entityId: updatedBatch.id, metadata: { type: dto.type, quantity: dto.quantity, facilityId: dto.facilityId } });
       return updatedBatch;
     });
   }
 
-  async dashboard(facilityId?: number) {
+  async dashboard(user: { id: number; role: Role; facilityId?: number | null }) {
+    const facilityId = user.role === Role.ADMIN ? undefined : user.facilityId ?? undefined;
+    if (!facilityId && user.role !== Role.ADMIN) throw new ForbiddenException('Your account is not assigned to a facility');
     const query = facilityId
       ? this.prisma.db.orm.public.MedicineBatch.where({ facilityId })
       : this.prisma.db.orm.public.MedicineBatch;

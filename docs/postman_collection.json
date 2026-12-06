@@ -1,54 +1,20 @@
 {
-  "info": {
-    "name": "AfyaStock API",
-    "_postman_id": "afya-stock-api-collection",
-    "description": "Requests for authentication, medicine availability, facilities, inventory and replenishment operations.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" },
-    { "key": "token", "value": "" },
-    { "key": "medicineId", "value": "1" },
-    { "key": "facilityId", "value": "1" },
-    { "key": "reorderId", "value": "1" }
-  ],
-  "item": [
-    {
-      "name": "Auth",
-      "item": [
-        { "name": "Register patient", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Amina Patient\",\n  \"email\": \"amina@example.com\",\n  \"password\": \"strong-password\",\n  \"role\": \"PATIENT\"\n}" }, "url": "{{baseUrl}}/auth/register" } },
-        { "name": "Login partner", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"staff@kampalacommunity.ug\",\n  \"password\": \"password123\"\n}" }, "url": "{{baseUrl}}/auth/login" } }
-      ]
-    },
-    {
-      "name": "Public availability",
-      "item": [
-        { "name": "Search available medicines", "request": { "method": "GET", "url": "{{baseUrl}}/medicines/availability?genericName=paracetamol&district=Kampala" } },
-        { "name": "List medicine catalog", "request": { "method": "GET", "url": "{{baseUrl}}/medicines" } },
-        { "name": "Get medicine detail", "request": { "method": "GET", "url": "{{baseUrl}}/medicines/{{medicineId}}" } }
-      ]
-    },
-    {
-      "name": "Facilities",
-      "item": [
-        { "name": "List verified facilities", "request": { "method": "GET", "url": "{{baseUrl}}/facilities" } },
-        { "name": "Verify facility (admin)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"VERIFIED\"\n}" }, "url": "{{baseUrl}}/facilities/{{facilityId}}/verify" } }
-      ]
-    },
-    {
-      "name": "Inventory",
-      "item": [
-        { "name": "Inventory dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/inventory/dashboard" } },
-        { "name": "Record stock receipt", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"medicineId\": 1,\n  \"type\": \"RECEIPT\",\n  \"quantity\": 50,\n  \"batchNumber\": \"BATCH-2026-001\",\n  \"expiryDate\": \"2027-12-31\"\n}" }, "url": "{{baseUrl}}/inventory/movements" } }
-      ]
-    },
-    {
-      "name": "Replenishment",
-      "item": [
-        { "name": "Create replenishment request", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"medicineId\": 1,\n  \"quantity\": 100,\n  \"notes\": \"Prioritise this week\"\n}" }, "url": "{{baseUrl}}/reorders" } },
-        { "name": "List replenishment requests", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/reorders" } },
-        { "name": "Update replenishment status", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"APPROVED\"\n}" }, "url": "{{baseUrl}}/reorders/{{reorderId}}/status" } }
-      ]
-    }
+  "info": {"name":"AfyaStock API","_postman_id":"afya-stock-api-collection","description":"Run Login partner first and copy its access_token into the token variable. Seed credentials are staff@afyastock.example / Password123! and admin@afyastock.example / Password123!.","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable":[{"key":"baseUrl","value":"http://localhost:3000"},{"key":"token","value":""},{"key":"medicineId","value":"1"},{"key":"facilityId","value":"1"},{"key":"reorderId","value":"1"}],
+  "item":[
+    {"name":"Health","request":{"method":"GET","url":"{{baseUrl}}/health"}},
+    {"name":"Register patient","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Amina Patient\",\n  \"email\": \"amina@example.com\",\n  \"password\": \"strong-password\"\n}"},"url":"{{baseUrl}}/auth/register"}},
+    {"name":"Login partner","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"email\": \"staff@afyastock.example\",\n  \"password\": \"Password123!\"\n}"},"url":"{{baseUrl}}/auth/login"}},
+    {"name":"Profile","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/users/profile"}},
+    {"name":"Search available medicines","request":{"method":"GET","url":"{{baseUrl}}/medicines/availability?search=paracetamol&district=Kampala"}},
+    {"name":"List medicine catalog","request":{"method":"GET","url":"{{baseUrl}}/medicines"}},
+    {"name":"Get medicine detail","request":{"method":"GET","url":"{{baseUrl}}/medicines/{{medicineId}}"}},
+    {"name":"List facilities","request":{"method":"GET","url":"{{baseUrl}}/facilities"}},
+    {"name":"Update facility status (admin)","request":{"method":"PATCH","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"status\": \"VERIFIED\"\n}"},"url":"{{baseUrl}}/facilities/{{facilityId}}/status"}},
+    {"name":"Inventory dashboard","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/inventory/dashboard"}},
+    {"name":"Record stock receipt","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"medicineId\": 1,\n  \"batchNumber\": \"BATCH-2026-001\",\n  \"quantity\": 50,\n  \"type\": \"RECEIPT\",\n  \"expiryDate\": \"2027-12-31\",\n  \"reorderLevel\": 10,\n  \"note\": \"Initial receipt\"\n}"},"url":"{{baseUrl}}/inventory/movements"}},
+    {"name":"Create replenishment request","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"medicineId\": 1,\n  \"quantity\": 100,\n  \"note\": \"Prioritise this week\"\n}"},"url":"{{baseUrl}}/reorders"}},
+    {"name":"List replenishment requests (admin/distributor)","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/reorders"}},
+    {"name":"Accept replenishment request","request":{"method":"PATCH","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"status\": \"ACCEPTED\"\n}"},"url":"{{baseUrl}}/reorders/{{reorderId}}"}}
   ]
 }

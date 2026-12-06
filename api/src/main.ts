@@ -9,9 +9,10 @@ async function bootstrap() {
     new ValidationPipe({
       whitelist: true,
       transform: true,
+      forbidNonWhitelisted: true,
     }),
   );
-  app.enableCors();
+  app.enableCors({ origin: true, credentials: true });
 
   await app.listen(process.env.PORT ?? 3000);
 }

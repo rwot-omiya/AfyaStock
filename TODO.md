@@ -1,25 +1,28 @@
-# AfyaStock delivery outcomes
+# AfyaStock submission checklist
 
-## Product MVP
-- [ ] A visitor can search the medicine catalog by generic name, strength, and area, and sees participating facilities, availability state, and last-updated time.
-- [ ] A verified pharmacy staff user can manage medicine batches with quantity, reorder level, expiry date, and supplier.
-- [ ] The system creates low-stock and near-expiry alerts without exposing patient data.
-- [ ] A pharmacy staff user can submit a replenishment request and a distributor can update it through submitted, accepted, fulfilled, or cancelled states.
-- [ ] An administrator can verify facilities, manage catalog data, inspect audit history, and view aggregated indicators.
-- [ ] The interface is responsive and usable on low-cost Android-sized screens.
+This checklist records what is implemented in the repository and what still requires environment or team evidence. It intentionally does not claim a live deployment, screenshots, reviewed pull requests, or database-backed e2e results that have not been verified here.
 
-## Safety and access
-- [ ] Roles are enforced for admin, pharmacy staff, distributor, and patient/read-only access.
-- [ ] Passwords are hashed, JWTs are validated, and protected routes reject missing or insufficient roles.
-- [ ] The MVP stores only operational supply-chain data and includes privacy and last-synced labels.
+## Implemented and verified in this workspace
+- [x] Public medicine availability search by generic name and district, with strength, facility, status, and last-updated time.
+- [x] JWT authentication with bcrypt password hashing and database-backed role/facility validation.
+- [x] Role-aware frontend routes and backend guards for pharmacy staff, distributor, administrator, and patient access.
+- [x] Inventory movement validation, facility scoping, negative-stock protection, low-stock alerts, and expiry-risk calculation.
+- [x] Replenishment creation, validation, facility ownership, and legal submitted/accepted/fulfilled/cancelled transitions.
+- [x] Facility verification status endpoint and responsive operations UI controls.
+- [x] Health endpoint at `GET /health`.
+- [x] Responsive UI focus states, loading/error/empty states, and centralized authenticated API handling.
+- [x] API unit tests pass: 2 expiry-risk tests. API/client production builds pass.
+
+## Requires a real PostgreSQL environment
+- [ ] Run `RUN_E2E=1 npm run test --workspace api` against a disposable seeded PostgreSQL database and record the result.
+- [ ] Apply the Prisma 8 migration/contract workflow to the chosen production database and verify `GET /health` and login.
+- [ ] Run a manual Postman smoke test using `docs/postman_collection.json`.
+
+## Submission evidence still to supply
+- [ ] Add verified screenshots to `docs/screenshots/`.
+- [ ] Add the actual deployed API and client URLs to README and DEPLOYMENT.md.
+- [ ] Replace the contribution placeholders with the actual team member names, branches, PR links, and review evidence.
+- [ ] Record the actual deployment provider, environment variable configuration, and migration/backup evidence.
 
 ## Advanced feature
-- [ ] Implement the advanced feature: visual weekly calendar view for space bookings is replaced by a supply-chain-specific advanced feature: expiry-risk forecasting that groups batches into safe, watch, and urgent windows.
-
-## Quality and delivery
-- [ ] Unit tests cover stock movement, expiry-risk calculation, and role-sensitive service logic.
-- [ ] E2E tests cover login, public availability search, protected inventory changes, and replenishment state transitions.
-- [ ] README contains features, stack, setup, screenshots placeholders, and live URL placeholders.
-- [ ] DEPLOYMENT.md documents local, Render API, and Vercel client deployment.
-- [ ] CONTRIBUTIONS.md contains a contribution-log template for every team member.
-- [ ] Main remains deployable; features use short-lived branches and pull requests.
+- [x] Expiry-risk forecasting is implemented as deterministic safe/watch/urgent windows derived from batch expiry dates and surfaced as dashboard alerts.

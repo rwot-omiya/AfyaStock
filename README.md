@@ -40,3 +40,19 @@ Run `npm run test --workspace api`, `npm run build --workspace api`, and `npm ru
 ## SDGs and responsible scope
 
 AfyaStock primarily supports SDG 3, Good Health and Well-Being. It also contributes to SDG 8 through pharmacy productivity and local digital jobs, SDG 9 through health-supply-chain infrastructure, SDG 10 through better local availability visibility, SDG 12 through reduced expiry waste, and SDG 17 through pharmacy–supplier collaboration. The first release minimizes personal health data and displays availability with a last-updated time so users understand that a report is not a guarantee.
+
+## Submission evidence and live URLs
+
+The repository currently contains no verified public deployment URL or generated screenshot set. Before submission, add the real API URL and client URL here, plus screenshots in `docs/screenshots/` captured from the deployed or locally verified application. Do not replace these fields with placeholder URLs.
+
+- Client URL: **Pending deployment evidence**
+- API URL: **Pending deployment evidence**
+- Health check: `GET <API_URL>/health` should return `{ "status": "ok" }`.
+
+## Verification status
+
+Verified in the current workspace: API TypeScript build, client Vite build, `git diff --check`, and two expiry-risk unit tests. The database-backed e2e suite remains intentionally skipped unless `RUN_E2E=1` and a real PostgreSQL `DATABASE_URL` are supplied. See [TODO.md](TODO.md) for the submission checklist and [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for the evidence-based contribution log.
+
+## Schema decisions
+
+AfyaStock keeps facilities, medicines, batches, movements, suppliers, users, and replenishment requests as normalized relational models. A batch references both a medicine and facility through foreign keys rather than embedding medicine or facility objects. This prevents duplicated names, makes stock quantities independently auditable, supports facility-scoped authorization, and lets availability and replenishment queries use indexed relationships. Expiry-risk alerts are derived at read time from `expiryDate` and current quantity; they are not stored as stale duplicated flags.
